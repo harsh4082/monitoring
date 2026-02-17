@@ -1,0 +1,128 @@
+{% extends "dashboard/base.html" %}
+
+{% block content %}
+
+<div class="space-y-10">
+
+    <!-- Header -->
+    <div>
+        <h1 class="text-3xl font-bold text-gray-800">
+            🧩 Pods Dashboard
+        </h1>
+        <p class="text-gray-500 mt-1">
+            Pods grouped by status
+        </p>
+    </div>
+
+
+    {% for status, pods in grouped.items %}
+    {% if pods %}
+
+    <!-- ================= STATUS SECTION ================= -->
+    <div class="space-y-4">
+
+        <!-- Section Header -->
+        <div class="flex items-center justify-between">
+
+            <h2 class="text-xl font-semibold text-gray-800">
+                {{ status }} Pods
+            </h2>
+
+            <span class="px-4 py-1 text-sm font-semibold rounded-full bg-gray-100 text-gray-700">
+                {{ pods|length }}
+            </span>
+
+        </div>
+
+
+        <!-- Table Card -->
+        <div class="bg-white shadow-lg rounded-2xl overflow-hidden border border-gray-200">
+
+            <div class="overflow-x-auto">
+                <table class="min-w-full text-sm text-left">
+
+                    <!-- Table Head -->
+                    <thead class="bg-gray-100 text-gray-700 uppercase text-xs tracking-wider">
+                        <tr>
+                            <th class="px-6 py-3">Name</th>
+                            <th class="px-6 py-3">Namespace</th>
+                            <th class="px-6 py-3">Node</th>
+                            <th class="px-6 py-3">Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody class="divide-y divide-gray-200">
+
+                        {% for pod in pods %}
+                        <tr class="hover:bg-gray-50 transition">
+
+                            <td class="px-6 py-3 font-medium text-gray-800">
+                                {{ pod.name }}
+                            </td>
+
+                            <td class="px-6 py-3 text-gray-600">
+                                {{ pod.namespace }}
+                            </td>
+
+                            <td class="px-6 py-3 text-gray-600">
+                                {{ pod.node }}
+                            </td>
+
+                            <td class="px-6 py-3">
+
+                                {% if pod.crashloop %}
+                                    <span class="px-3 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-600">
+                                        🔴 CrashLoopBackOff
+                                    </span>
+
+                                {% elif pod.phase == "Running" %}
+                                    <span class="px-3 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-600">
+                                        🟢 Running
+                                    </span>
+
+                                {% elif pod.phase == "Pending" %}
+                                    <span class="px-3 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-600">
+                                        🟡 Pending
+                                    </span>
+
+                                {% elif pod.phase == "Failed" %}
+                                    <span class="px-3 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-600">
+                                        🔴 Failed
+                                    </span>
+
+                                {% elif pod.phase == "Succeeded" %}
+                                    <span class="px-3 py-1 text-xs font-semibold rounded-full bg-blue-100 text-blue-600">
+                                        🔵 Succeeded
+                                    </span>
+
+                                {% else %}
+                                    <span class="px-3 py-1 text-xs font-semibold rounded-full bg-gray-100 text-gray-600">
+                                        {{ pod.phase }}
+                                    </span>
+                                {% endif %}
+
+                            </td>
+
+                        </tr>
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+            </div>
+
+            <!-- Footer -->
+            <div class="bg-gray-50 px-6 py-3 text-right text-sm font-semibold text-gray-700">
+                Total {{ status }} Pods: {{ pods|length }}
+            </div>
+
+        </div>
+
+    </div>
+
+    {% endif %}
+    {% endfor %}
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,145 @@
+{% extends "dashboard/base.html" %}
+
+{% block content %}
+
+<!-- Alpine.js -->
+<script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+
+<div class="space-y-8" x-data="{ active: null }">
+
+    <!-- Header -->
+    <div>
+        <h1 class="text-3xl font-bold text-gray-800">
+            🗂 Namespaces Dashboard
+        </h1>
+        <p class="text-gray-500 mt-1">
+            Click a namespace to view its pods
+        </p>
+    </div>
+
+    <!-- Table Container -->
+    <div class="bg-white shadow-lg rounded-2xl overflow-hidden border border-gray-200">
+
+        <table class="min-w-full text-sm text-left">
+
+            <!-- Table Head -->
+            <thead class="bg-blue-600 text-white uppercase text-xs tracking-wider">
+                <tr>
+                    <th class="px-6 py-3">Namespace</th>
+                    <th class="px-6 py-3 text-center">Total Pods</th>
+                    <th class="px-6 py-3 text-center">Running</th>
+                    <th class="px-6 py-3 text-center">Pending</th>
+                    <th class="px-6 py-3 text-center">Failed</th>
+                    <th class="px-6 py-3 text-center"></th>
+                </tr>
+            </thead>
+
+            <tbody class="divide-y divide-gray-200">
+
+            {% for ns in namespaces %}
+
+            <!-- Namespace Row -->
+            <tr 
+                @click="active === '{{ ns.name }}' ? active = null : active = '{{ ns.name }}'"
+                class="cursor-pointer hover:bg-blue-50 transition">
+
+                <td class="px-6 py-4 font-semibold text-gray-800">
+                    {{ ns.name }}
+                </td>
+
+                <td class="px-6 py-4 text-center font-medium">
+                    {{ ns.total }}
+                </td>
+
+                <td class="px-6 py-4 text-center text-blue-600 font-medium">
+                    {{ ns.running }}
+                </td>
+
+                <td class="px-6 py-4 text-center text-yellow-500 font-medium">
+                    {{ ns.pending }}
+                </td>
+
+                <td class="px-6 py-4 text-center text-red-500 font-medium">
+                    {{ ns.failed }}
+                </td>
+
+                <!-- Arrow Indicator -->
+                <td class="px-6 py-4 text-center text-gray-500">
+                    <span x-show="active !== '{{ ns.name }}'">▶</span>
+                    <span x-show="active === '{{ ns.name }}'">▼</span>
+                </td>
+            </tr>
+
+            <!-- Expandable Pod Section -->
+            <tr x-show="active === '{{ ns.name }}'" x-transition>
+                <td colspan="6" class="bg-gray-50 px-6 py-4">
+
+                    <div class="rounded-xl overflow-hidden border border-gray-200">
+
+                        <table class="min-w-full text-xs">
+
+                            <thead class="bg-gray-100 text-gray-700 uppercase tracking-wider">
+                                <tr>
+                                    <th class="px-4 py-2 text-left">Pod Name</th>
+                                    <th class="px-4 py-2 text-left">Node</th>
+                                    <th class="px-4 py-2 text-left">Status</th>
+                                </tr>
+                            </thead>
+
+                            <tbody class="divide-y divide-gray-200">
+
+                                {% for pod in ns.pods %}
+                                <tr class="hover:bg-gray-100 transition">
+
+                                    <td class="px-4 py-2 text-gray-800">
+                                        {{ pod.name }}
+                                    </td>
+
+                                    <td class="px-4 py-2 text-gray-600">
+                                        {{ pod.node }}
+                                    </td>
+
+                                    <td class="px-4 py-2 font-medium">
+
+                                        {% if pod.crashloop %}
+                                            <span class="text-red-600">
+                                                🔴 CrashLoopBackOff
+                                            </span>
+                                        {% elif pod.phase == "Running" %}
+                                            <span class="text-blue-600">
+                                                🟢 Running
+                                            </span>
+                                        {% elif pod.phase == "Pending" %}
+                                            <span class="text-yellow-500">
+                                                🟡 Pending
+                                            </span>
+                                        {% else %}
+                                            <span class="text-gray-600">
+                                                {{ pod.phase }}
+                                            </span>
+                                        {% endif %}
+
+                                    </td>
+
+                                </tr>
+                                {% endfor %}
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </td>
+            </tr>
+
+            {% endfor %}
+
+            </tbody>
+        </table>
+
+    </div>
+
+</div>
+
+{% endblock %}

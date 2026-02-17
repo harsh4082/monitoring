@@ -1,0 +1,163 @@
+{% extends "dashboard/base.html" %}
+
+{% block content %}
+
+<div class="space-y-8">
+
+    <!-- Header -->
+    <div>
+        <h1 class="text-3xl font-bold text-gray-800">
+            🖥 Nodes Dashboard
+        </h1>
+        <p class="text-gray-500 mt-1">
+            Real-time node health and resource monitoring
+        </p>
+    </div>
+
+
+    {% if nodes %}
+
+    <!-- Responsive Grid -->
+    <div class="grid gap-6 sm:grid-cols-1 md:grid-cols-2 xl:grid-cols-3">
+
+        {% for name, node in nodes.items %}
+
+        <!-- Node Card -->
+        <div onclick="window.location.href='{% url 'node_detail' name %}'"
+             class="relative group cursor-pointer rounded-2xl p-6 shadow-lg transition duration-300 hover:shadow-2xl bg-white border
+
+             {% if node.overall_status == 'critical' %}
+                border-red-500
+             {% elif node.overall_status == 'warning' %}
+                border-yellow-400
+             {% else %}
+                border-blue-500
+             {% endif %}
+             ">
+
+            <!-- Hover Node Name Label -->
+            <div class="absolute -top-3 left-1/2 transform -translate-x-1/2
+                        bg-gray-900 text-white text-xs px-3 py-1 rounded-md
+                        opacity-0 group-hover:opacity-100
+                        transition duration-300 whitespace-nowrap">
+
+                {{ name }}
+            </div>
+
+
+            <!-- Top Section -->
+            <div class="flex justify-between items-center mb-4">
+
+                <!-- Truncated Name (Normal View) -->
+                <h2 class="text-lg font-semibold text-gray-800 truncate">
+                    {{ name }}
+                </h2>
+
+                <span class="text-xs font-semibold px-3 py-1 rounded-full
+                    {% if node.overall_status == 'critical' %}
+                        bg-red-100 text-red-600
+                    {% elif node.overall_status == 'warning' %}
+                        bg-yellow-100 text-yellow-600
+                    {% else %}
+                        bg-blue-100 text-blue-600
+                    {% endif %}
+                ">
+                    {{ node.overall_status|upper }}
+                </span>
+
+            </div>
+
+            <!-- Ready Status -->
+            <p class="text-sm text-gray-600 mb-4">
+                ✅ Ready: 
+                <span class="font-semibold text-gray-800">
+                    {{ node.ready_status }}
+                </span>
+            </p>
+
+
+            <!-- CPU -->
+            <div class="mb-3">
+                <div class="flex justify-between text-xs text-gray-600 mb-1">
+                    <span>CPU</span>
+                    <span>{{ node.cpu_percent }}%</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-2">
+                    <div class="h-2 rounded-full
+                        {% if node.cpu_percent > 80 %}
+                            bg-red-500
+                        {% elif node.cpu_percent > 60 %}
+                            bg-yellow-400
+                        {% else %}
+                            bg-blue-500
+                        {% endif %}
+                    "
+                    style="width: {{ node.cpu_percent }}%;">
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- Memory -->
+            <div class="mb-3">
+                <div class="flex justify-between text-xs text-gray-600 mb-1">
+                    <span>Memory</span>
+                    <span>{{ node.memory_percent }}%</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-2">
+                    <div class="h-2 rounded-full
+                        {% if node.memory_percent > 80 %}
+                            bg-red-500
+                        {% elif node.memory_percent > 60 %}
+                            bg-yellow-400
+                        {% else %}
+                            bg-blue-500
+                        {% endif %}
+                    "
+                    style="width: {{ node.memory_percent }}%;">
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- Disk -->
+            <div>
+                <div class="flex justify-between text-xs text-gray-600 mb-1">
+                    <span>Disk</span>
+                    <span>{{ node.disk_percent }}%</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-2">
+                    <div class="h-2 rounded-full
+                        {% if node.disk_percent > 80 %}
+                            bg-red-500
+                        {% elif node.disk_percent > 60 %}
+                            bg-yellow-400
+                        {% else %}
+                            bg-blue-500
+                        {% endif %}
+                    "
+                    style="width: {{ node.disk_percent }}%;">
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+    {% else %}
+
+    <!-- Empty State -->
+    <div class="bg-white rounded-2xl shadow-md p-8 text-center">
+        <p class="text-gray-500 text-lg">
+            🚫 No nodes found.
+        </p>
+    </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,123 @@
+{% extends "dashboard/base.html" %}
+
+{% block content %}
+
+<!-- Alpine JS (for toggle functionality) -->
+<script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+
+<div x-data="{ showDetails: false }" class="space-y-8">
+
+    <!-- Header -->
+    <div>
+        <h1 class="text-3xl font-bold text-gray-800">
+            📊 Cluster Overview
+        </h1>
+        <p class="text-gray-500 mt-1">
+            Real-time cluster monitoring dashboard
+        </p>
+    </div>
+
+
+    <!-- ================= CLUSTER CARD ================= -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+
+        <div 
+            @click="showDetails = !showDetails"
+            class="cursor-pointer rounded-2xl p-6 shadow-lg transition duration-300 hover:shadow-2xl
+            {% if data.cluster_status == 'critical' %}
+                bg-gradient-to-r from-red-500 to-red-700 text-white
+            {% elif data.cluster_status == 'warning' %}
+                bg-yellow-400 text-black
+            {% else %}
+                bg-gradient-to-r from-blue-500 to-blue-600 text-white
+            {% endif %}
+            ">
+
+            <div class="flex justify-between items-center">
+                <h2 class="text-lg font-semibold">
+                    🌐 Cluster Status
+                </h2>
+
+                <!-- Toggle Arrow -->
+                <span class="text-xl" x-text="showDetails ? '⬆' : '⬇'"></span>
+            </div>
+
+            <p class="text-3xl font-bold mt-4">
+                {{ data.cluster_status|upper }}
+            </p>
+
+            <p class="mt-3 text-sm opacity-90">
+                Click to view detailed metrics
+            </p>
+        </div>
+
+    </div>
+
+
+    <!-- ================= DETAILS SECTION ================= -->
+    <div 
+        x-show="showDetails"
+        x-transition
+        class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+        <!-- -------- Nodes Card -------- -->
+        <div onclick="window.location.href='{% url 'nodes_dashboard' %}'"
+             class="cursor-pointer rounded-2xl p-6 shadow-lg transition duration-300 hover:shadow-2xl
+             {% if data.critical_nodes > 0 %}
+                bg-gradient-to-r from-red-500 to-red-700 text-white
+             {% elif data.warning_nodes > 0 %}
+                bg-yellow-400 text-black
+             {% else %}
+                bg-gradient-to-r from-blue-500 to-blue-600 text-white
+             {% endif %}
+             ">
+
+            <h2 class="text-lg font-semibold">
+                🖥 Nodes
+            </h2>
+
+            <div class="mt-4 space-y-2 text-sm">
+                <p>Total Nodes: <b>{{ data.total_nodes }}</b></p>
+                <p>🔴 Critical: <b>{{ data.critical_nodes }}</b></p>
+                <p>🟡 Warning: <b>{{ data.warning_nodes }}</b></p>
+            </div>
+
+            <p class="mt-4 text-xs opacity-80">
+                Click to view node details →
+            </p>
+        </div>
+
+
+        <!-- -------- Cluster Objects Card -------- -->
+        <div onclick="window.location.href='{% url 'cluster_objects_dashboard' %}'"
+             class="cursor-pointer rounded-2xl p-6 shadow-lg transition duration-300 hover:shadow-2xl
+             {% if data.pods.failed > 0 or data.pods.crashloop > 0 %}
+                bg-gradient-to-r from-red-500 to-red-700 text-white
+             {% elif data.pods.pending > 0 %}
+                bg-yellow-400 text-black
+             {% else %}
+                bg-gradient-to-r from-blue-500 to-blue-600 text-white
+             {% endif %}
+             ">
+
+            <h2 class="text-lg font-semibold">
+                📦 Cluster Objects
+            </h2>
+
+            <div class="mt-4 space-y-2 text-sm">
+                <p>Pods: <b>{{ data.pods.total_pods }}</b></p>
+                <p>🔴 Failed: <b>{{ data.pods.failed }}</b></p>
+                <p>🟡 Pending: <b>{{ data.pods.pending }}</b></p>
+                <p>📁 Namespaces: <b>{{ data.namespaces.total_namespaces }}</b></p>
+            </div>
+
+            <p class="mt-4 text-xs opacity-80">
+                Click to view object details →
+            </p>
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,206 @@
+{% extends "dashboard/base.html" %}
+
+{% block content %}
+
+<div class="space-y-8">
+
+    <!-- Header -->
+    <div>
+        <h1 class="text-3xl font-bold text-gray-800">
+            🖥 Node Detail
+        </h1>
+        <p class="text-gray-500 mt-1">
+            {{ node_name }}
+        </p>
+    </div>
+
+
+{% if node %}
+
+<!-- ================= STATUS CARD ================= -->
+<div class="rounded-2xl shadow-lg p-6 border bg-white
+    {% if node.overall_status == 'critical' %}
+        border-red-500
+    {% elif node.overall_status == 'warning' %}
+        border-yellow-400
+    {% else %}
+        border-blue-500
+    {% endif %}
+">
+
+    <div class="flex justify-between items-center mb-4">
+        <h2 class="text-xl font-semibold text-gray-800">🌐 Node Status</h2>
+
+        <span class="px-4 py-1 text-sm font-semibold rounded-full
+            {% if node.overall_status == 'critical' %}
+                bg-red-100 text-red-600
+            {% elif node.overall_status == 'warning' %}
+                bg-yellow-100 text-yellow-600
+            {% else %}
+                bg-blue-100 text-blue-600
+            {% endif %}
+        ">
+            {{ node.overall_status|upper }}
+        </span>
+    </div>
+
+    <div class="grid md:grid-cols-2 gap-4 text-sm text-gray-700">
+        <p><b>Ready State:</b> {{ node.ready_status }}</p>
+        <p><b>Roles:</b> {{ node.roles|join:", " }}</p>
+    </div>
+</div>
+
+
+
+<!-- ================= RESOURCE SECTION ================= -->
+<div class="grid md:grid-cols-3 gap-6">
+
+    <!-- CPU -->
+    <div class="bg-white rounded-2xl shadow-lg p-6 border
+        {% if node.cpu_status == 'critical' %}
+            border-red-500
+        {% elif node.cpu_status == 'warning' %}
+            border-yellow-400
+        {% else %}
+            border-blue-500
+        {% endif %}
+    ">
+        <h2 class="text-lg font-semibold text-gray-800 mb-4">⚙ CPU</h2>
+
+        <div class="flex justify-between text-sm text-gray-600 mb-2">
+            <span>Usage</span>
+            <span>{{ node.cpu_percent }}%</span>
+        </div>
+
+        <div class="w-full bg-gray-200 rounded-full h-3">
+            <div class="h-3 rounded-full
+                {% if node.cpu_percent > 80 %}
+                    bg-red-500
+                {% elif node.cpu_percent > 60 %}
+                    bg-yellow-400
+                {% else %}
+                    bg-blue-500
+                {% endif %}
+            "
+            style="width: {{ node.cpu_percent }}%;">
+            </div>
+        </div>
+    </div>
+
+
+
+    <!-- MEMORY -->
+    <div class="bg-white rounded-2xl shadow-lg p-6 border
+        {% if node.memory_status == 'critical' %}
+            border-red-500
+        {% elif node.memory_status == 'warning' %}
+            border-yellow-400
+        {% else %}
+            border-blue-500
+        {% endif %}
+    ">
+        <h2 class="text-lg font-semibold text-gray-800 mb-4">🧠 Memory</h2>
+
+        <div class="space-y-2 text-sm text-gray-700">
+            <p><b>Total:</b> {{ node.memory_total_gb }} GB</p>
+            <p><b>Used:</b> {{ node.memory_used_gb }} GB</p>
+            <p><b>Available:</b> {{ node.memory_available_gb }} GB</p>
+            <p><b>Buffer:</b> {{ node.buffer_gb }} GB</p>
+            <p><b>Cache:</b> {{ node.cache_gb }} GB</p>
+        </div>
+
+        <div class="mt-4">
+            <div class="flex justify-between text-sm text-gray-600 mb-2">
+                <span>Usage</span>
+                <span>{{ node.memory_percent }}%</span>
+            </div>
+
+            <div class="w-full bg-gray-200 rounded-full h-3">
+                <div class="h-3 rounded-full
+                    {% if node.memory_percent > 80 %}
+                        bg-red-500
+                    {% elif node.memory_percent > 60 %}
+                        bg-yellow-400
+                    {% else %}
+                        bg-blue-500
+                    {% endif %}
+                "
+                style="width: {{ node.memory_percent }}%;">
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+
+    <!-- DISK -->
+    <div class="bg-white rounded-2xl shadow-lg p-6 border
+        {% if node.disk_status == 'critical' %}
+            border-red-500
+        {% elif node.disk_status == 'warning' %}
+            border-yellow-400
+        {% else %}
+            border-blue-500
+        {% endif %}
+    ">
+        <h2 class="text-lg font-semibold text-gray-800 mb-4">💾 Disk</h2>
+
+        <div class="space-y-2 text-sm text-gray-700">
+            <p><b>Total:</b> {{ node.disk_total_gb }} GB</p>
+            <p><b>Used:</b> {{ node.disk_used_gb }} GB</p>
+            <p><b>Available:</b> {{ node.disk_available_gb }} GB</p>
+        </div>
+
+        <div class="mt-4">
+            <div class="flex justify-between text-sm text-gray-600 mb-2">
+                <span>Usage</span>
+                <span>{{ node.disk_percent }}%</span>
+            </div>
+
+            <div class="w-full bg-gray-200 rounded-full h-3">
+                <div class="h-3 rounded-full
+                    {% if node.disk_percent > 80 %}
+                        bg-red-500
+                    {% elif node.disk_percent > 60 %}
+                        bg-yellow-400
+                    {% else %}
+                        bg-blue-500
+                    {% endif %}
+                "
+                style="width: {{ node.disk_percent }}%;">
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+
+
+<!-- ================= SYSTEM INFO ================= -->
+<div class="bg-white rounded-2xl shadow-lg p-6 border border-blue-500">
+    <h2 class="text-xl font-semibold text-gray-800 mb-4">🖥 System Information</h2>
+
+    <div class="grid md:grid-cols-2 gap-4 text-sm text-gray-700">
+        <p><b>OS:</b> {{ node.os_image }}</p>
+        <p><b>Kubelet:</b> {{ node.kubelet_version }}</p>
+        <p><b>Runtime:</b> {{ node.container_runtime }}</p>
+        <p><b>Kernel:</b> {{ node.kernel_version }}</p>
+        <p><b>Architecture:</b> {{ node.architecture }}</p>
+    </div>
+</div>
+
+
+{% else %}
+
+<div class="bg-white rounded-2xl shadow-md p-8 text-center">
+    <p class="text-gray-500 text-lg">
+        🚫 Node not found.
+    </p>
+</div>
+
+{% endif %}
+
+</div>
+
+{% endblock %}

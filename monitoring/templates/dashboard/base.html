@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Cluster Monitoring</title>
+    <meta http-equiv="refresh" content="30">
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-100">
+
+<div class="flex min-h-screen">
+
+    <!-- Sidebar -->
+    <aside class="w-64 bg-white border-r border-gray-200 shadow-sm">
+
+        <!-- Logo / Title -->
+        <div class="h-16 flex items-center justify-center border-b bg-blue-600">
+            <h1 class="text-white text-lg font-semibold tracking-wide">
+                Cluster Monitor
+            </h1>
+        </div>
+
+        <!-- Navigation -->
+        <nav class="p-4 space-y-2">
+
+            <a href="{% url 'cluster_dashboard' %}"
+               class="block px-4 py-3 rounded-lg text-gray-700 font-medium hover:bg-blue-50 hover:text-blue-600 transition duration-200">
+                Dashboard
+            </a>
+
+            <a href="{% url 'nodes_dashboard' %}"
+               class="block px-4 py-3 rounded-lg text-gray-700 font-medium hover:bg-blue-50 hover:text-blue-600 transition duration-200">
+                Nodes
+            </a>
+
+            <a href="{% url 'cluster_objects_dashboard' %}"
+               class="block px-4 py-3 rounded-lg text-gray-700 font-medium hover:bg-blue-50 hover:text-blue-600 transition duration-200">
+                Cluster Objects
+            </a>
+
+        </nav>
+
+    </aside>
+
+    <!-- Content Block -->
+    <main class="flex-1 p-8">
+        {% block content %}
+        {% endblock %}
+    </main>
+
+</div>
+
+</body>
+</html>

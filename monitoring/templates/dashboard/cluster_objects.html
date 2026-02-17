@@ -1,0 +1,204 @@
+{% extends "dashboard/base.html" %}
+
+{% block content %}
+
+<div class="space-y-8">
+
+    <!-- Header -->
+    <div>
+        <h1 class="text-3xl font-bold text-gray-800">
+            📦 Cluster Objects
+        </h1>
+        <p class="text-gray-500 mt-1">
+            Overview of namespaces, pods, certificates, and operators
+        </p>
+    </div>
+
+
+    <!-- Responsive Grid -->
+    <div class="grid gap-6 sm:grid-cols-1 md:grid-cols-2 xl:grid-cols-3">
+
+        <!-- ================= Namespaces ================= -->
+        <div onclick="window.location.href='{% url 'namespaces_dashboard' %}'"
+             class="cursor-pointer bg-white rounded-2xl shadow-lg p-6 border transition duration-300 hover:shadow-2xl
+
+             {% if data.namespaces.terminating > 0 %}
+                border-yellow-400
+             {% else %}
+                border-blue-500
+             {% endif %}
+             ">
+
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-lg font-semibold text-gray-800">
+                    🗂 Namespaces
+                </h2>
+
+                <span class="text-xs font-semibold px-3 py-1 rounded-full
+                    {% if data.namespaces.terminating > 0 %}
+                        bg-yellow-100 text-yellow-600
+                    {% else %}
+                        bg-blue-100 text-blue-600
+                    {% endif %}
+                ">
+                    {% if data.namespaces.terminating > 0 %}
+                        WARNING
+                    {% else %}
+                        HEALTHY
+                    {% endif %}
+                </span>
+            </div>
+
+            <div class="space-y-1 text-sm text-gray-700">
+                <p>Total: <b>{{ data.namespaces.total_namespaces }}</b></p>
+                <p>Active: <b>{{ data.namespaces.active }}</b></p>
+                <p>Terminating: <b>{{ data.namespaces.terminating }}</b></p>
+            </div>
+        </div>
+
+
+
+        <!-- ================= Pods ================= -->
+        <div onclick="window.location.href='{% url 'pods_dashboard' %}'"
+             class="cursor-pointer bg-white rounded-2xl shadow-lg p-6 border transition duration-300 hover:shadow-2xl
+
+             {% if data.pods.failed > 0 or data.pods.crashloop > 0 %}
+                border-red-500
+             {% elif data.pods.pending > 0 %}
+                border-yellow-400
+             {% else %}
+                border-blue-500
+             {% endif %}
+             ">
+
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-lg font-semibold text-gray-800">
+                    🧩 Pods
+                </h2>
+
+                <span class="text-xs font-semibold px-3 py-1 rounded-full
+                    {% if data.pods.failed > 0 or data.pods.crashloop > 0 %}
+                        bg-red-100 text-red-600
+                    {% elif data.pods.pending > 0 %}
+                        bg-yellow-100 text-yellow-600
+                    {% else %}
+                        bg-blue-100 text-blue-600
+                    {% endif %}
+                ">
+                    {% if data.pods.failed > 0 or data.pods.crashloop > 0 %}
+                        CRITICAL
+                    {% elif data.pods.pending > 0 %}
+                        WARNING
+                    {% else %}
+                        HEALTHY
+                    {% endif %}
+                </span>
+            </div>
+
+            <div class="space-y-1 text-sm text-gray-700">
+                <p>Total: <b>{{ data.pods.total_pods }}</b></p>
+                <p>Running: <b>{{ data.pods.running }}</b></p>
+                <p>Pending: <b>{{ data.pods.pending }}</b></p>
+                <p>Failed: <b>{{ data.pods.failed }}</b></p>
+                <p>Succeeded: <b>{{ data.pods.succeeded }}</b></p>
+                <p>CrashLoop: <b>{{ data.pods.crashloop }}</b></p>
+            </div>
+        </div>
+
+
+
+        <!-- ================= Certificates ================= -->
+        <div onclick="window.location.href='{% url 'certificates_dashboard' %}'"
+             class="cursor-pointer bg-white rounded-2xl shadow-lg p-6 border transition duration-300 hover:shadow-2xl
+
+             {% if data.certificates.expired > 0 %}
+                border-gray-500
+             {% elif data.certificates.critical > 0 %}
+                border-red-500
+             {% elif data.certificates.warning > 0 %}
+                border-yellow-400
+             {% else %}
+                border-blue-500
+             {% endif %}
+             ">
+
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-lg font-semibold text-gray-800">
+                    🔐 Certificates
+                </h2>
+
+                <span class="text-xs font-semibold px-3 py-1 rounded-full
+                    {% if data.certificates.expired > 0 %}
+                        bg-gray-200 text-gray-700
+                    {% elif data.certificates.critical > 0 %}
+                        bg-red-100 text-red-600
+                    {% elif data.certificates.warning > 0 %}
+                        bg-yellow-100 text-yellow-600
+                    {% else %}
+                        bg-blue-100 text-blue-600
+                    {% endif %}
+                ">
+                    {% if data.certificates.expired > 0 %}
+                        EXPIRED
+                    {% elif data.certificates.critical > 0 %}
+                        CRITICAL
+                    {% elif data.certificates.warning > 0 %}
+                        WARNING
+                    {% else %}
+                        HEALTHY
+                    {% endif %}
+                </span>
+            </div>
+
+            <div class="space-y-1 text-sm text-gray-700">
+                <p>Total: <b>{{ data.certificates.total_certificates }}</b></p>
+                <p>Warning: <b>{{ data.certificates.warning }}</b></p>
+                <p>Critical: <b>{{ data.certificates.critical }}</b></p>
+                <p>Expired: <b>{{ data.certificates.expired }}</b></p>
+            </div>
+        </div>
+
+
+
+        <!-- ================= Operators ================= -->
+        <div onclick="window.location.href='{% url 'operators_dashboard' %}'"
+             class="cursor-pointer bg-white rounded-2xl shadow-lg p-6 border transition duration-300 hover:shadow-2xl
+
+             {% if data.operators.degraded > 0 %}
+                border-red-500
+             {% else %}
+                border-blue-500
+             {% endif %}
+             ">
+
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-lg font-semibold text-gray-800">
+                    ⚙ Cluster Operators
+                </h2>
+
+                <span class="text-xs font-semibold px-3 py-1 rounded-full
+                    {% if data.operators.degraded > 0 %}
+                        bg-red-100 text-red-600
+                    {% else %}
+                        bg-blue-100 text-blue-600
+                    {% endif %}
+                ">
+                    {% if data.operators.degraded > 0 %}
+                        DEGRADED
+                    {% else %}
+                        HEALTHY
+                    {% endif %}
+                </span>
+            </div>
+
+            <div class="space-y-1 text-sm text-gray-700">
+                <p>Total: <b>{{ data.operators.total_operators }}</b></p>
+                <p>Degraded: <b>{{ data.operators.degraded }}</b></p>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
