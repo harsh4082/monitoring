@@ -1,145 +1,213 @@
 {% extends "dashboard/base.html" %}
-
 {% block content %}
 
-<!-- Alpine.js -->
 <script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
 
-<div class="space-y-8" x-data="{ active: null }">
+<!-- xterm -->
+<script src="https://unpkg.com/xterm/lib/xterm.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/xterm/css/xterm.css" />
 
-    <!-- Header -->
+<div class="space-y-8" x-data="terminalApp()">
+
+    <!-- HEADER -->
     <div>
         <h1 class="text-3xl font-bold text-gray-800">
             🗂 Namespaces Dashboard
         </h1>
-        <p class="text-gray-500 mt-1">
-            Click a namespace to view its pods
-        </p>
     </div>
 
-    <!-- Table Container -->
-    <div class="bg-white shadow-lg rounded-2xl overflow-hidden border border-gray-200">
+    <!-- SEARCH -->
+    <div>
+        <input type="text"
+               x-model="search"
+               placeholder="Search namespace..."
+               class="w-full md:w-1/3 px-4 py-2 border rounded-lg shadow-sm focus:ring-2 focus:ring-blue-500">
+    </div>
 
+    <!-- TABLE -->
+    <div class="bg-white shadow-lg rounded-2xl overflow-hidden border border-gray-200">
         <table class="min-w-full text-sm text-left">
 
-            <!-- Table Head -->
-            <thead class="bg-blue-600 text-white uppercase text-xs tracking-wider">
+            <thead class="bg-blue-600 text-white uppercase text-xs">
                 <tr>
                     <th class="px-6 py-3">Namespace</th>
-                    <th class="px-6 py-3 text-center">Total Pods</th>
+                    <th class="px-6 py-3 text-center">Total</th>
                     <th class="px-6 py-3 text-center">Running</th>
                     <th class="px-6 py-3 text-center">Pending</th>
                     <th class="px-6 py-3 text-center">Failed</th>
-                    <th class="px-6 py-3 text-center"></th>
                 </tr>
             </thead>
 
-            <tbody class="divide-y divide-gray-200">
-
+            <tbody>
             {% for ns in namespaces %}
 
-            <!-- Namespace Row -->
-            <tr 
-                @click="active === '{{ ns.name }}' ? active = null : active = '{{ ns.name }}'"
-                class="cursor-pointer hover:bg-blue-50 transition">
+                <tr
+                    x-show="'{{ ns.name }}'.toLowerCase().includes(search.toLowerCase())"
+                    @click="active === '{{ ns.name }}' ? active = null : active = '{{ ns.name }}'"
+                    class="cursor-pointer hover:bg-blue-50 transition">
 
-                <td class="px-6 py-4 font-semibold text-gray-800">
-                    {{ ns.name }}
-                </td>
+                    <td class="px-6 py-4 font-semibold">{{ ns.name }}</td>
+                    <td class="px-6 py-4 text-center">{{ ns.total }}</td>
+                    <td class="px-6 py-4 text-center text-blue-600">{{ ns.running }}</td>
+                    <td class="px-6 py-4 text-center text-yellow-500">{{ ns.pending }}</td>
+                    <td class="px-6 py-4 text-center text-red-500">{{ ns.failed }}</td>
+                </tr>
 
-                <td class="px-6 py-4 text-center font-medium">
-                    {{ ns.total }}
-                </td>
+                <!-- PODS -->
+                <tr x-show="active === '{{ ns.name }}'">
+                    <td colspan="5" class="bg-gray-50 px-6 py-4">
 
-                <td class="px-6 py-4 text-center text-blue-600 font-medium">
-                    {{ ns.running }}
-                </td>
-
-                <td class="px-6 py-4 text-center text-yellow-500 font-medium">
-                    {{ ns.pending }}
-                </td>
-
-                <td class="px-6 py-4 text-center text-red-500 font-medium">
-                    {{ ns.failed }}
-                </td>
-
-                <!-- Arrow Indicator -->
-                <td class="px-6 py-4 text-center text-gray-500">
-                    <span x-show="active !== '{{ ns.name }}'">▶</span>
-                    <span x-show="active === '{{ ns.name }}'">▼</span>
-                </td>
-            </tr>
-
-            <!-- Expandable Pod Section -->
-            <tr x-show="active === '{{ ns.name }}'" x-transition>
-                <td colspan="6" class="bg-gray-50 px-6 py-4">
-
-                    <div class="rounded-xl overflow-hidden border border-gray-200">
-
-                        <table class="min-w-full text-xs">
-
-                            <thead class="bg-gray-100 text-gray-700 uppercase tracking-wider">
+                        <table class="min-w-full text-xs border">
+                            <thead class="bg-gray-100">
                                 <tr>
-                                    <th class="px-4 py-2 text-left">Pod Name</th>
-                                    <th class="px-4 py-2 text-left">Node</th>
-                                    <th class="px-4 py-2 text-left">Status</th>
+                                    <th class="px-2 py-2 text-left">Pod</th>
+                                    <th class="px-2 py-2 text-left">Node</th>
+                                    <th class="px-2 py-2 text-left">Status</th>
+                                    <th class="px-2 py-2 text-left">Logs</th>
+                                    <th class="px-2 py-2 text-left">IT</th>
                                 </tr>
                             </thead>
 
-                            <tbody class="divide-y divide-gray-200">
+                            <tbody>
+                            {% for pod in ns.pods %}
+                                <tr class="border-t">
+                                    <td class="px-2 py-2">{{ pod.name }}</td>
+                                    <td class="px-2 py-2">{{ pod.node }}</td>
+                                    <td class="px-2 py-2">{{ pod.phase }}</td>
 
-                                {% for pod in ns.pods %}
-                                <tr class="hover:bg-gray-100 transition">
-
-                                    <td class="px-4 py-2 text-gray-800">
-                                        {{ pod.name }}
+                                    <!-- Logs -->
+                                    <td class="px-2 py-2">
+                                        <button
+                                            @click.stop="fetchLogs('{{ ns.name }}', '{{ pod.name }}')"
+                                            class="bg-indigo-600 text-white px-2 py-1 rounded text-xs">
+                                            Logs
+                                        </button>
                                     </td>
 
-                                    <td class="px-4 py-2 text-gray-600">
-                                        {{ pod.node }}
+                                    <!-- IT -->
+                                    <td class="px-2 py-2">
+                                        <button
+                                            @click.stop="openTerminal('{{ ns.name }}', '{{ pod.name }}')"
+                                            class="bg-green-600 text-white px-2 py-1 rounded text-xs">
+                                            IT
+                                        </button>
                                     </td>
-
-                                    <td class="px-4 py-2 font-medium">
-
-                                        {% if pod.crashloop %}
-                                            <span class="text-red-600">
-                                                🔴 CrashLoopBackOff
-                                            </span>
-                                        {% elif pod.phase == "Running" %}
-                                            <span class="text-blue-600">
-                                                🟢 Running
-                                            </span>
-                                        {% elif pod.phase == "Pending" %}
-                                            <span class="text-yellow-500">
-                                                🟡 Pending
-                                            </span>
-                                        {% else %}
-                                            <span class="text-gray-600">
-                                                {{ pod.phase }}
-                                            </span>
-                                        {% endif %}
-
-                                    </td>
-
                                 </tr>
-                                {% endfor %}
-
+                            {% endfor %}
                             </tbody>
-
                         </table>
 
-                    </div>
-
-                </td>
-            </tr>
+                    </td>
+                </tr>
 
             {% endfor %}
-
             </tbody>
         </table>
+    </div>
 
+    <!-- LOG MODAL -->
+    <div x-show="showLogs"
+         class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+
+        <div class="bg-white w-11/12 md:w-2/3 rounded-xl shadow-xl p-6">
+
+            <div class="flex justify-between mb-4">
+                <h2 class="font-bold">Logs - <span x-text="selectedPod"></span></h2>
+                <button @click="showLogs=false" class="text-red-600 font-bold">✖</button>
+            </div>
+
+            <div class="bg-black text-green-400 p-4 rounded-lg text-xs h-96 overflow-y-auto whitespace-pre-wrap">
+                <pre x-text="logs"></pre>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- TERMINAL MODAL -->
+    <div x-show="showTerminal"
+         class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+
+        <div class="bg-white w-11/12 md:w-3/4 rounded-xl shadow-xl p-4">
+
+            <div class="flex justify-between mb-2">
+                <h2 class="font-bold">Interactive Terminal - <span x-text="selectedPod"></span></h2>
+                <button @click="closeTerminal()" class="text-red-600 font-bold">✖</button>
+            </div>
+
+            <div id="terminal" class="h-96 bg-black"></div>
+
+        </div>
     </div>
 
 </div>
+
+<script>
+function terminalApp() {
+    return {
+        active: null,
+        search: '',
+        showTerminal: false,
+        showLogs: false,
+        logs: '',
+        selectedPod: '',
+        socket: null,
+        term: null,
+
+        async fetchLogs(ns, pod) {
+            this.selectedPod = pod;
+            this.showLogs = true;
+            this.logs = "Loading logs...";
+
+            try {
+                const response = await fetch(`/monitoring/pod-logs/?namespace=${ns}&pod=${pod}`);
+                const data = await response.json();
+                this.logs = data.logs;
+            } catch (error) {
+                this.logs = "Error loading logs";
+            }
+        },
+
+        openTerminal(ns, pod) {
+            this.selectedPod = pod;
+            this.showTerminal = true;
+
+            setTimeout(() => {
+                this.term = new Terminal();
+                this.term.open(document.getElementById('terminal'));
+
+                this.socket = new WebSocket(
+                    'ws://' + window.location.host +
+                    '/ws/terminal/' + ns + '/' + pod + '/'
+                );
+
+                this.socket.onmessage = (event) => {
+                    this.term.write(event.data);
+                };
+
+                this.term.onData((data) => {
+                    if (this.socket.readyState === WebSocket.OPEN) {
+                        this.socket.send(data);
+                    }
+                });
+
+                this.socket.onclose = () => {
+                    console.log("Terminal closed");
+                };
+
+            }, 100);
+        },
+
+        closeTerminal() {
+            if (this.socket) {
+                this.socket.close();
+            }
+            if (this.term) {
+                this.term.dispose();
+            }
+            this.showTerminal = false;
+        }
+    }
+}
+</script>
 
 {% endblock %}

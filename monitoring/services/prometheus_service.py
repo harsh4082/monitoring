@@ -4,7 +4,7 @@ import requests
 class PrometheusService:
 
     def __init__(self):
-        self.base_url = "prometheus server url here"  # 🔴 Update this to your Prometheus server URL
+        self.base_url = "http://localhost:9090"  # 🔴 Update this to your Prometheus server URL
 
     def query(self, promql):
         response = requests.get(

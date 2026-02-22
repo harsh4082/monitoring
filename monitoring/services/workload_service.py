@@ -102,3 +102,19 @@ class WorkloadService:
             })
 
         return pods
+
+
+    # -------------------------------------------------
+    # GET POD LOGS
+    # -------------------------------------------------
+    def get_pod_logs(self, namespace, pod_name, tail_lines=200):
+
+        try:
+            logs = self.k8s.core_v1.read_namespaced_pod_log(
+                name=pod_name,
+                namespace=namespace,
+                tail_lines=tail_lines
+            )
+            return logs
+        except Exception as e:
+            return f"Error fetching logs: {str(e)}"

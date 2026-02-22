@@ -237,3 +237,31 @@ def operators_dashboard(request):
         "dashboard/operators.html",
         {"operators": operators}
     )
+
+
+from django.http import JsonResponse, HttpResponse
+from .services.workload_service import WorkloadService
+
+
+def get_pod_logs(request):
+
+    namespace = request.GET.get("namespace")
+    pod = request.GET.get("pod")
+
+    workload = WorkloadService()
+    logs = workload.get_pod_logs(namespace, pod)
+
+    return JsonResponse({"logs": logs})
+
+
+def download_pod_logs(request):
+
+    namespace = request.GET.get("namespace")
+    pod = request.GET.get("pod")
+
+    workload = WorkloadService()
+    logs = workload.get_pod_logs(namespace, pod)
+
+    response = HttpResponse(logs, content_type="text/plain")
+    response["Content-Disposition"] = f'attachment; filename="{pod}.txt"'
+    return response

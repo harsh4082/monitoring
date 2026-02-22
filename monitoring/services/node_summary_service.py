@@ -15,204 +15,172 @@ class NodeSummaryService:
     # ==========================================================
     def build_node_summary(self):
 
-        cpu = self.prom.get_cpu_usage()
-        mem_total = self.prom.get_memory_total()
-        mem_available = self.prom.get_memory_available()
-        disk_total = self.prom.get_disk_total()
-        disk_available = self.prom.get_disk_available()
-        buffer = self.prom.get_buffer_usage()
-        cache = self.prom.get_cache_usage()
+        # ======================================================
+        # STEP 1: GET ALL NODES FROM KUBERNETES (SOURCE OF TRUTH)
+        # ======================================================
+        k8s_nodes = self.k8s.get_nodes()
 
         nodes = {}
 
-        # -------------------------
-        # CPU %
-        # -------------------------
-        for item in cpu["data"]["result"]:
-            instance = item["metric"]["instance"]
-            nodes[instance] = {
-                "instance": instance,
-                "ip": instance.split(":")[0],
-                "cpu_percent": round(float(item["value"][1]), 2)
-            }
-
-        # -------------------------
-        # MEMORY TOTAL
-        # -------------------------
-        for item in mem_total["data"]["result"]:
-            instance = item["metric"]["instance"]
-            nodes.setdefault(instance, {})
-            nodes[instance]["memory_total_gb"] = self.prom.bytes_to_gb(item["value"][1])
-
-        # -------------------------
-        # MEMORY AVAILABLE
-        # -------------------------
-        for item in mem_available["data"]["result"]:
-            instance = item["metric"]["instance"]
-
-            available = self.prom.bytes_to_gb(item["value"][1])
-            total = nodes[instance]["memory_total_gb"]
-            used = round(total - available, 2)
-
-            nodes[instance]["memory_used_gb"] = used
-            nodes[instance]["memory_available_gb"] = available
-            nodes[instance]["memory_percent"] = round((used / total) * 100, 2)
-
-        # -------------------------
-        # DISK TOTAL
-        # -------------------------
-        for item in disk_total["data"]["result"]:
-            instance = item["metric"]["instance"]
-            nodes.setdefault(instance, {})
-            nodes[instance]["disk_total_gb"] = self.prom.bytes_to_gb(item["value"][1])
-
-        # -------------------------
-        # DISK AVAILABLE
-        # -------------------------
-        for item in disk_available["data"]["result"]:
-            instance = item["metric"]["instance"]
-
-            available = self.prom.bytes_to_gb(item["value"][1])
-            total = nodes[instance]["disk_total_gb"]
-            used = round(total - available, 2)
-
-            nodes[instance]["disk_used_gb"] = used
-            nodes[instance]["disk_available_gb"] = available
-            nodes[instance]["disk_percent"] = round((used / total) * 100, 2)
-
-        # -------------------------
-        # BUFFER
-        # -------------------------
-        for item in buffer["data"]["result"]:
-            instance = item["metric"]["instance"]
-            nodes.setdefault(instance, {})
-            nodes[instance]["buffer_gb"] = self.prom.bytes_to_gb(item["value"][1])
-
-        # -------------------------
-        # CACHE
-        # -------------------------
-        for item in cache["data"]["result"]:
-            instance = item["metric"]["instance"]
-            nodes.setdefault(instance, {})
-            nodes[instance]["cache_gb"] = self.prom.bytes_to_gb(item["value"][1])
-
-        # -------------------------
-        # APPLY HEALTH ENGINE
-        # -------------------------
-        for instance in nodes:
-            nodes[instance] = self.health.evaluate_node(nodes[instance])
-
-        # -------------------------
-        # MAP WITH KUBERNETES
-        # -------------------------
-        return self.map_with_kubernetes(nodes)
-
-    # ==========================================================
-    # MAP PROMETHEUS INSTANCE → KUBERNETES NODE
-    # ==========================================================
-    def map_with_kubernetes(self, prom_nodes):
-
-        k8s_nodes = self.k8s.get_nodes()
-
-        ip_to_node = {}
-        fallback_counter = {
-            "master": 1,
-            "worker": 1
-        }
-
-        # --------------------------------------
-        # BUILD IP → NODE METADATA MAP
-        # --------------------------------------
         for node in k8s_nodes:
-            name = node.metadata.name
+
+            node_name = node.metadata.name
             labels = node.metadata.labels or {}
 
-            # Extract ALL roles
-            roles = []
-            for key in labels:
-                if key.startswith("node-role.kubernetes.io/"):
-                    role_name = key.split("/")[-1]
-                    roles.append(role_name)
+            # -------------------------
+            # Extract Roles
+            # -------------------------
+            roles = [
+                key.split("/")[-1]
+                for key in labels
+                if key.startswith("node-role.kubernetes.io/")
+            ]
 
             if not roles:
-                roles.append("worker")
+                roles = ["worker"]
 
+            # -------------------------
+            # Extract Ready Status
+            # -------------------------
+            ready_status = "Unknown"
+            for cond in node.status.conditions:
+                if cond.type == "Ready":
+                    ready_status = "Ready" if cond.status == "True" else "NotReady"
+
+            # -------------------------
             # Extract Internal IP
+            # -------------------------
             internal_ip = None
             for addr in node.status.addresses:
                 if addr.type == "InternalIP":
                     internal_ip = addr.address
 
-            ip_to_node[internal_ip] = {
-                "node_name": name,
+            # -------------------------
+            # Base Node Structure
+            # -------------------------
+            nodes[node_name] = {
+                "node_name": node_name,
+                "ip": internal_ip,
                 "roles": roles,
+                "ready_status": ready_status,
                 "os_image": node.status.node_info.os_image,
                 "kubelet_version": node.status.node_info.kubelet_version,
                 "container_runtime": node.status.node_info.container_runtime_version,
                 "architecture": node.status.node_info.architecture,
                 "kernel_version": node.status.node_info.kernel_version,
-                "conditions": node.status.conditions
+
+                # Default Metrics
+                "cpu_percent": 0,
+                "memory_total_gb": 0,
+                "memory_used_gb": 0,
+                "memory_available_gb": 0,
+                "memory_percent": 0,
+                "disk_total_gb": 0,
+                "disk_used_gb": 0,
+                "disk_available_gb": 0,
+                "disk_percent": 0,
+                "buffer_gb": 0,
+                "cache_gb": 0,
+                "overall_status": "healthy"
             }
 
-        final_nodes = {}
+        # ======================================================
+        # STEP 2: ENRICH WITH PROMETHEUS METRICS (IF AVAILABLE)
+        # ======================================================
+        try:
+            cpu = self.prom.get_cpu_usage()
+            mem_total = self.prom.get_memory_total()
+            mem_available = self.prom.get_memory_available()
+            disk_total = self.prom.get_disk_total()
+            disk_available = self.prom.get_disk_available()
+            buffer = self.prom.get_buffer_usage()
+            cache = self.prom.get_cache_usage()
 
-        # --------------------------------------
-        # MERGE PROM DATA + K8S DATA
-        # --------------------------------------
-        for instance, data in prom_nodes.items():
+            # CPU
+            for item in cpu.get("data", {}).get("result", []):
+                instance_ip = item["metric"]["instance"].split(":")[0]
+                cpu_percent = round(float(item["value"][1]), 2)
 
-            ip = data["ip"]
-            k8s_info = ip_to_node.get(ip)
+                for node_name, data in nodes.items():
+                    if data["ip"] == instance_ip:
+                        data["cpu_percent"] = cpu_percent
 
-            # ==============================
-            # IF FOUND IN K8S
-            # ==============================
-            if k8s_info:
-                node_name = k8s_info["node_name"]
-                roles = k8s_info["roles"]
+            # Memory Total
+            for item in mem_total.get("data", {}).get("result", []):
+                instance_ip = item["metric"]["instance"].split(":")[0]
+                total = self.prom.bytes_to_gb(item["value"][1])
 
-                # Determine Ready status
-                ready_status = "Unknown"
-                for cond in k8s_info["conditions"]:
-                    if cond.type == "Ready":
-                        ready_status = "Ready" if cond.status == "True" else "NotReady"
+                for node_name, data in nodes.items():
+                    if data["ip"] == instance_ip:
+                        data["memory_total_gb"] = total
 
-                data.update({
-                    "node_name": node_name,
-                    "roles": roles,
-                    "ready_status": ready_status,
-                    "os_image": k8s_info["os_image"],
-                    "kubelet_version": k8s_info["kubelet_version"],
-                    "container_runtime": k8s_info["container_runtime"],
-                    "architecture": k8s_info["architecture"],
-                    "kernel_version": k8s_info["kernel_version"]
-                })
+            # Memory Available
+            for item in mem_available.get("data", {}).get("result", []):
+                instance_ip = item["metric"]["instance"].split(":")[0]
+                available = self.prom.bytes_to_gb(item["value"][1])
 
-                # If NotReady → force critical
-                if ready_status != "Ready":
-                    data["overall_status"] = "critical"
+                for node_name, data in nodes.items():
+                    if data["ip"] == instance_ip:
+                        total = data["memory_total_gb"]
+                        used = round(total - available, 2)
 
-                final_nodes[node_name] = data
+                        data["memory_available_gb"] = available
+                        data["memory_used_gb"] = used
+                        data["memory_percent"] = round((used / total) * 100, 2) if total > 0 else 0
 
-            # ==============================
-            # FALLBACK CASE
-            # ==============================
-            else:
-                role = "worker"
-                generated_name = f"{role}-{fallback_counter[role]}"
-                fallback_counter[role] += 1
+            # Disk Total
+            for item in disk_total.get("data", {}).get("result", []):
+                instance_ip = item["metric"]["instance"].split(":")[0]
+                total = self.prom.bytes_to_gb(item["value"][1])
 
-                data.update({
-                    "node_name": generated_name,
-                    "roles": [role],
-                    "ready_status": "Unknown",
-                    "os_image": "Unknown",
-                    "kubelet_version": "Unknown",
-                    "container_runtime": "Unknown",
-                    "architecture": "Unknown",
-                    "kernel_version": "Unknown"
-                })
+                for node_name, data in nodes.items():
+                    if data["ip"] == instance_ip:
+                        data["disk_total_gb"] = total
 
-                final_nodes[generated_name] = data
+            # Disk Available
+            for item in disk_available.get("data", {}).get("result", []):
+                instance_ip = item["metric"]["instance"].split(":")[0]
+                available = self.prom.bytes_to_gb(item["value"][1])
 
-        return final_nodes
+                for node_name, data in nodes.items():
+                    if data["ip"] == instance_ip:
+                        total = data["disk_total_gb"]
+                        used = round(total - available, 2)
+
+                        data["disk_available_gb"] = available
+                        data["disk_used_gb"] = used
+                        data["disk_percent"] = round((used / total) * 100, 2) if total > 0 else 0
+
+            # Buffer
+            for item in buffer.get("data", {}).get("result", []):
+                instance_ip = item["metric"]["instance"].split(":")[0]
+                val = self.prom.bytes_to_gb(item["value"][1])
+
+                for node_name, data in nodes.items():
+                    if data["ip"] == instance_ip:
+                        data["buffer_gb"] = val
+
+            # Cache
+            for item in cache.get("data", {}).get("result", []):
+                instance_ip = item["metric"]["instance"].split(":")[0]
+                val = self.prom.bytes_to_gb(item["value"][1])
+
+                for node_name, data in nodes.items():
+                    if data["ip"] == instance_ip:
+                        data["cache_gb"] = val
+
+        except Exception:
+            # Prometheus unavailable → ignore metrics
+            pass
+
+        # ======================================================
+        # STEP 3: APPLY HEALTH ENGINE
+        # ======================================================
+        for node_name in nodes:
+            nodes[node_name] = self.health.evaluate_node(nodes[node_name])
+
+            # If Kubernetes says NotReady → force critical
+            if nodes[node_name]["ready_status"] != "Ready":
+                nodes[node_name]["overall_status"] = "critical"
+
+        return nodes

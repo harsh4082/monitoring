@@ -3,8 +3,64 @@
 <head>
     <meta charset="UTF-8">
     <title>Cluster Monitoring</title>
-    <meta http-equiv="refresh" content="30">
+
+    <!-- Tailwind -->
     <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Auto Refresh Script with localStorage -->
+    <script>
+        let refreshTimer = null;
+
+        function startAutoRefresh(interval) {
+            stopAutoRefresh();
+
+            if (interval > 0) {
+                refreshTimer = setInterval(() => {
+                    location.reload();
+                }, interval);
+            }
+        }
+
+        function stopAutoRefresh() {
+            if (refreshTimer) {
+                clearInterval(refreshTimer);
+                refreshTimer = null;
+            }
+        }
+
+        function changeRefresh(value) {
+            localStorage.setItem("autoRefreshInterval", value);
+
+            if (value === "off") {
+                stopAutoRefresh();
+            } else {
+                startAutoRefresh(parseInt(value));
+            }
+        }
+
+        window.onload = function () {
+
+            // Get saved value
+            let savedValue = localStorage.getItem("autoRefreshInterval");
+
+            // Default to 60 seconds if not set
+            if (!savedValue) {
+                savedValue = "60000";
+                localStorage.setItem("autoRefreshInterval", savedValue);
+            }
+
+            // Set dropdown selected value
+            const dropdown = document.getElementById("refreshDropdown");
+            if (dropdown) {
+                dropdown.value = savedValue;
+            }
+
+            // Start refresh if not OFF
+            if (savedValue !== "off") {
+                startAutoRefresh(parseInt(savedValue));
+            }
+        };
+    </script>
 </head>
 
 <body class="bg-gray-100">
@@ -12,7 +68,7 @@
 <div class="flex min-h-screen">
 
     <!-- Sidebar -->
-    <aside class="w-64 bg-white border-r border-gray-200 shadow-sm">
+    <aside class="w-64 bg-white border-r border-gray-200 shadow-sm flex flex-col">
 
         <!-- Logo / Title -->
         <div class="h-16 flex items-center justify-center border-b bg-blue-600">
@@ -21,8 +77,30 @@
             </h1>
         </div>
 
+        <!-- Auto Refresh Dropdown -->
+        <div class="p-4 border-b">
+
+            <label class="text-xs text-gray-500 block mb-1">
+                Auto Refresh
+            </label>
+
+            <select id="refreshDropdown"
+                    onchange="changeRefresh(this.value)"
+                    class="w-full px-3 py-2 text-sm border rounded-lg focus:ring-2 focus:ring-blue-500">
+
+                <option value="off">OFF</option>
+                <option value="10000">Every 10 seconds</option>
+                <option value="20000">Every 20 seconds</option>
+                <option value="30000">Every 30 seconds</option>
+                <option value="60000">Every 60 seconds</option>
+                <option value="300000">Every 5 minutes</option>
+                <option value="600000">Every 10 minutes</option>
+
+            </select>
+        </div>
+
         <!-- Navigation -->
-        <nav class="p-4 space-y-2">
+        <nav class="p-4 space-y-2 flex-1">
 
             <a href="{% url 'cluster_dashboard' %}"
                class="block px-4 py-3 rounded-lg text-gray-700 font-medium hover:bg-blue-50 hover:text-blue-600 transition duration-200">
@@ -38,6 +116,7 @@
                class="block px-4 py-3 rounded-lg text-gray-700 font-medium hover:bg-blue-50 hover:text-blue-600 transition duration-200">
                 Cluster Objects
             </a>
+
 
         </nav>
 
